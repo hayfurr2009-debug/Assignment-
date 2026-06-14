@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UniPortal — Assignment Submission System</title>
+<style>
+  /* ── Reset & Base ─────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 16px; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0A0F2C;
+    color: #E2E8F0;
+    overflow-x: hidden;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  img { max-width: 100%; display: block; }
+  a { text-decoration: none; color: inherit; }
+
+  /* ── CSS Variables ────────────────────────────────────── */
+  :root {
+    --navy:    #0A0F2C;
+    --indigo:  #1E2D6B;
+    --blue:    #2563EB;
+    --cyan:    #06B6D4;
+    --gold:    #F59E0B;
+    --white:   #FFFFFF;
+    --text:    #E2E8F0;
+    --muted:   #94A3B8;
+    --glass:   rgba(255,255,255,0.06);
+    --glass-b: rgba(255,255,255,0.12);
+    --border:  rgba(255,255,255,0.10);
+    --shadow:  0 8px 32px rgba(0,0,0,0.4);
+    --radius:  16px;
+    --radius-sm: 10px;
+    --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ── Utility ──────────────────────────────────────────── */
+  .container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 12px;
+    display: block;
+  }
+  .section-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.2;
+    margin-bottom: 16px;
+  }
+  .section-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 520px;
+  }
+  .glass-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    color: var(--white);
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 14px 28px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 4px 20px rgba(37,99,235,0.4);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(37,99,235,0.6);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ── Floating Shapes (hero bg) ────────────────────────── */
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .shape {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.18;
+    animation: float 8s ease-in-out infinite;
+  }
+  .shape-1 { width: 600px; height: 600px; background: var(--blue);  top: -200px; left: -150px; animation-delay: 0s; }
+  .shape-2 { width: 400px; height: 400px; background: var(--cyan);  top: 100px;  right: -100px; animation-delay: 2s; }
+  .shape-3 { width: 300px; height: 300px; background: var(--gold);  bottom: 50px; left: 30%; animation-delay: 4s; }
+  @keyframes float {
+    0%,100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-30px) scale(1.05); }
+  }
+
+  /* ── Star Canvas ──────────────────────────────────────── */
+  #starCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  /* ── NAV ──────────────────────────────────────────────── */
+  #navbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    padding: 0 20px;
+    transition: var(--transition);
+  }
+  #navbar.scrolled {
+    background: rgba(10,15,44,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+  }
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--white);
+    letter-spacing: -0.05em;
+    flex-shrink: 0;
+  }
+  .logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .logo-name {
+    font-family: Georgia, serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--white);
+  }
+  .logo-tagline {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 8px;
+    transition: var(--transition);
+    white-space: nowrap;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--white);
+    background: var(--glass-b);
+  }
+  .nav-cta { display: none; }
+  @media (min-width: 768px) { .nav-cta { display: inline-flex; } }
+
+  /* Hamburger */
+  .hamburger {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    padding: 8px;
+    background: none;
+    border: none;
+    z-index: 1001;
+  }
+  .hamburger span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: var(--white);
+    border-radius: 2px;
+    transition: var(--transition);
+  }
+  .hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(5px,5px); }
+  .hamburger.open span:nth-child(2) { opacity: 0; }
+  .hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px,-5px); }
+
+  /* Mobile nav */
+  .mobile-nav {
+    display: none;
+    position: fixed;
+    top: 70px; left: 0; right: 0;
+    background: rgba(10,15,44,0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px 24px;
+    z-index: 999;
+  }
+  .mobile-nav.open { display: block; }
+  .mobile-nav ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .mobile-nav a {
+    display: block;
+    padding: 12px 16px;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: var(--transition);
+  }
+  .mobile-nav a:hover { color: var(--white); background: var(--glass-b); }
+  @media (max-width: 767px) {
+    .hamburger { display: flex; }
+    .nav-links  { display: none; }
+  }
+
+  /* ── HERO ─────────────────────────────────────────────── */
+  #home {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 100px 20px 60px;
+    overflow: hidden;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+  }
+  @media (max-width: 900px) {
+    .hero-content { grid-template-columns: 1fr; gap: 40px; text-align: center; }
+    .hero-cta-row { justify-content: center; }
+    .hero-stats   { justify-content: center; }
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(6,182,212,0.12);
+    border: 1px solid rgba(6,182,212,0.3);
+    border-radius: 50px;
+    padding: 6px 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 24px;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--cyan);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.5; transform: scale(1.5); }
+  }
+  .hero-heading {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+    margin-bottom: 20px;
+  }
+  .hero-heading em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 1.05rem;
+    max-width: 460px;
+    margin-bottom: 36px;
+    line-height: 1.7;
+  }
+  .hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--white);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 13px 22px;
+    border-radius: 50px;
+    border: 1px solid var(--border);
+    background: var(--glass);
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+  }
+  .btn-ghost:hover { background: var(--glass-b); border-color: rgba(255,255,255,0.2); }
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    margin-top: 44px;
+    flex-wrap: wrap;
+  }
+  .stat { display: flex; flex-direction: column; }
+  .stat-num {
+    font-family: Georgia, serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1;
+  }
+  .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.05em; }
+  .stat-divider { width: 1px; background: var(--border); align-self: stretch; }
+
+  /* Hero Visual */
+  .hero-visual { position: relative; }
+  .hero-portal-card {
+    padding: 32px;
+    border-radius: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-portal-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(37,99,235,0.15), rgba(6,182,212,0.05));
+    pointer-events: none;
+  }
+  .portal-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .portal-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-red    { background: #EF4444; }
+  .dot-yellow { background: #F59E0B; }
+  .dot-green  { background: #10B981; }
+  .portal-title { font-size: 0.8rem; color: var(--muted); margin-left: 8px; letter-spacing: 0.05em; }
+  .portal-field {
+    margin-bottom: 14px;
+  }
+  .portal-field-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+  .portal-field-val {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .portal-field-val .check { color: #10B981; font-size: 0.8rem; }
+  .upload-preview-box {
+    background: rgba(37,99,235,0.1);
+    border: 1.5px dashed rgba(37,99,235,0.4);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    margin-top: 10px;
+  }
+  .upload-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .upload-txt  { font-size: 0.8rem; color: var(--muted); }
+  .upload-txt span { color: var(--cyan); font-weight: 600; }
+  .portal-submit {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    border: none;
+    border-radius: 10px;
+    color: var(--white);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: var(--transition);
+    opacity: 0.9;
+  }
+  .portal-submit:hover { opacity: 1; transform: translateY(-1px); }
+  .floating-badge {
+    position: absolute;
+    background: rgba(16,185,129,0.15);
+    border: 1px solid rgba(16,185,129,0.35);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #10B981;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    animation: badgeFloat 3s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  .badge-1 { top: -16px; right: 20px; animation-delay: 0s; }
+  .badge-2 { bottom: -16px; left: 10px; animation-delay: 1.5s; }
+  @keyframes badgeFloat {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+  }
+
+  /* ── FORM SECTION ─────────────────────────────────────── */
+  #submit { padding: 100px 20px; }
+  .form-container { max-width: 860px; margin: 0 auto; }
+  .form-header { text-align: center; margin-bottom: 48px; }
+  .form-header .section-sub { margin: 0 auto; }
+
+  .submission-form {
+    padding: 48px;
+  }
+  @media (max-width: 600px) { .submission-form { padding: 28px 20px; } }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-full { grid-column: 1 / -1; }
+
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .form-label span { color: #EF4444; margin-left: 2px; }
+  .form-control {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 0.92rem;
+    color: var(--white);
+    font-family: inherit;
+    transition: var(--transition);
+    outline: none;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  .form-control::placeholder { color: rgba(148,163,184,0.5); }
+  .form-control:focus {
+    border-color: var(--blue);
+    background: rgba(37,99,235,0.08);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+  }
+  .form-control.error {
+    border-color: #EF4444;
+    box-shadow: 0 0 0 3px rgba(239,68,68,0.15);
+  }
+  textarea.form-control { resize: vertical; min-height: 120px; }
+  select.form-control {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394A3B8'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 20px;
+    padding-right: 40px;
+    background-color: rgba(255,255,255,0.04);
+  }
+  select.form-control option { background: #1E2D6B; color: var(--white); }
+
+  .error-msg {
+    font-size: 0.75rem;
+    color: #EF4444;
+    display: none;
+    align-items: center;
+    gap: 4px;
+  }
+  .error-msg.show { display: flex; }
+
+  /* File Upload */
+  .file-upload-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+  }
+  .file-upload-area:hover, .file-upload-area.dragover {
+    border-color: var(--blue);
+    background: rgba(37,99,235,0.06);
+  }
+  .file-upload-area input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .upload-area-icon { font-size: 2.4rem; margin-bottom: 12px; }
+  .upload-area-text { color: var(--muted); font-size: 0.9rem; }
+  .upload-area-text strong { color: var(--cyan); }
+  .upload-area-hint { font-size: 0.75rem; color: var(--muted); margin-top: 6px; opacity: 0.7; }
+  .file-preview {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: rgba(16,185,129,0.08);
+    border: 1px solid rgba(16,185,129,0.25);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+  .file-preview.show { display: flex; }
+  .file-preview-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .file-preview-info { flex: 1; min-width: 0; }
+  .file-preview-name { font-size: 0.85rem; color: var(--white); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-preview-size { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .file-remove {
+    background: none;
+    border: none;
+    color: #EF4444;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 4px;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+  .file-remove:hover { transform: scale(1.2); }
+
+  .form-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0;
+    grid-column: 1 / -1;
+  }
+  .form-section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    grid-column: 1 / -1;
+    padding-top: 8px;
+  }
+
+  .submit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .submit-note { font-size: 0.78rem; color: var(--muted); }
+  .submit-note a { color: var(--cyan); text-decoration: underline; }
+  .btn-submit {
+    padding: 15px 36px;
+    font-size: 1rem;
+    gap: 10px;
+  }
+  .btn-submit .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: var(--white);
+    border-radius: 50%;
+    display: none;
+    animation: spin 0.7s linear infinite;
+  }
+  .btn-submit.loading .spinner { display: block; }
+  .btn-submit.loading .btn-text { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Success Toast */
+  #successToast {
+    display: none;
+    position: fixed;
+    bottom: 30px;
+    right: 24px;
+    background: rgba(16,185,129,0.15);
+    border: 1px solid rgba(16,185,129,0.4);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 14px;
+    padding: 18px 24px;
+    z-index: 2000;
+    max-width: 340px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: slideUp 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  #successToast.show { display: flex; align-items: flex-start; gap: 14px; }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  .toast-icon { font-size: 1.5rem; flex-shrink: 0; }
+  .toast-title { font-weight: 700; color: #10B981; font-size: 0.95rem; }
+  .toast-msg   { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+  /* ── GUIDELINES ───────────────────────────────────────── */
+  #guidelines { padding: 100px 20px; }
+  .guidelines-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-top: 48px;
+  }
+  .guideline-card {
+    padding: 32px;
+    border-radius: var(--radius);
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+  .guideline-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--blue), var(--cyan));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: var(--transition);
+  }
+  .guideline-card:hover { transform: translateY(-4px); }
+  .guideline-card:hover::after { transform: scaleX(1); }
+  .guideline-icon {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, rgba(37,99,235,0.2), rgba(6,182,212,0.1));
+    border: 1px solid rgba(37,99,235,0.25);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 20px;
+  }
+  .guideline-title { font-weight: 700; font-size: 1rem; color: var(--white); margin-bottom: 12px; }
+  .guideline-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .guideline-list li {
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+  }
+  .guideline-list li::before {
+    content: '›';
+    color: var(--cyan);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 0.05em;
+  }
+
+  /* ── FEATURES ─────────────────────────────────────────── */
+  #features { padding: 100px 20px; }
+  .features-header { text-align: center; margin-bottom: 60px; }
+  .features-header .section-sub { margin: 0 auto; }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+  }
+  .feature-card {
+    padding: 36px 28px;
+    border-radius: var(--radius);
+    text-align: center;
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card:hover { transform: translateY(-6px); }
+  .feature-glow {
+    position: absolute;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    transition: var(--transition);
+    pointer-events: none;
+  }
+  .feature-card:hover .feature-glow { opacity: 0.15; }
+  .fc-1 .feature-glow { background: var(--blue); }
+  .fc-2 .feature-glow { background: var(--cyan); }
+  .fc-3 .feature-glow { background: var(--gold); }
+  .fc-4 .feature-glow { background: #8B5CF6; }
+  .feature-emoji { font-size: 2.4rem; margin-bottom: 20px; display: block; }
+  .feature-title { font-weight: 700; font-size: 1.05rem; color: var(--white); margin-bottom: 10px; }
+  .feature-desc  { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+  .feature-badge {
+    display: inline-block;
+    margin-top: 16px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 50px;
+  }
+  .badge-blue   { background: rgba(37,99,235,0.15);  color: #60A5FA;  border: 1px solid rgba(37,99,235,0.25); }
+  .badge-cyan   { background: rgba(6,182,212,0.15);  color: #22D3EE;  border: 1px solid rgba(6,182,212,0.25); }
+  .badge-gold   { background: rgba(245,158,11,0.15); color: #FCD34D;  border: 1px solid rgba(245,158,11,0.25); }
+  .badge-purple { background: rgba(139,92,246,0.15); color: #A78BFA;  border: 1px solid rgba(139,92,246,0.25); }
+
+  /* ── FAQ ──────────────────────────────────────────────── */
+  #faq { padding: 100px 20px; }
+  .faq-inner { max-width: 760px; margin: 0 auto; }
+  .faq-header { text-align: center; margin-bottom: 48px; }
+  .faq-header .section-sub { margin: 0 auto; }
+  .faq-list { display: flex; flex-direction: column; gap: 12px; }
+  .faq-item {
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .faq-question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    transition: var(--transition);
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--white);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .faq-question:hover { background: var(--glass-b); }
+  .faq-item.open .faq-question {
+    background: rgba(37,99,235,0.12);
+    border-color: rgba(37,99,235,0.3);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .faq-arrow {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--glass-b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: var(--transition);
+    color: var(--cyan);
+  }
+  .faq-item.open .faq-arrow { transform: rotate(45deg); background: rgba(37,99,235,0.2); }
+  .faq-answer {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+    background: rgba(37,99,235,0.06);
+    border: 1px solid rgba(37,99,235,0.2);
+    border-top: none;
+    border-bottom-left-radius: var(--radius-sm);
+    border-bottom-right-radius: var(--radius-sm);
+  }
+  .faq-item.open .faq-answer { max-height: 400px; }
+  .faq-answer-inner { padding: 20px 24px; font-size: 0.88rem; color: var(--muted); line-height: 1.7; }
+
+  /* ── CONTACT ──────────────────────────────────────────── */
+  #contact { padding: 100px 20px; }
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+    margin-top: 48px;
+  }
+  @media (max-width: 768px) { .contact-grid { grid-template-columns: 1fr; } }
+  .contact-info { display: flex; flex-direction: column; gap: 24px; }
+  .contact-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    border-radius: var(--radius-sm);
+  }
+  .contact-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(37,99,235,0.2), rgba(6,182,212,0.1));
+    border: 1px solid rgba(37,99,235,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .contact-item-title { font-weight: 600; font-size: 0.9rem; color: var(--white); margin-bottom: 4px; }
+  .contact-item-val   { font-size: 0.85rem; color: var(--muted); }
+  .contact-hours      { font-size: 0.78rem; color: var(--cyan); margin-top: 2px; }
+
+  .contact-form-card { padding: 36px; }
+  .contact-form { display: flex; flex-direction: column; gap: 16px; }
+  .contact-submit { align-self: flex-start; }
+
+  /* ── FOOTER ───────────────────────────────────────────── */
+  footer {
+    background: rgba(0,0,0,0.3);
+    border-top: 1px solid var(--border);
+    padding: 60px 20px 30px;
+  }
+  .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+    margin-bottom: 48px;
+  }
+  @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; } }
+  @media (max-width: 500px) { .footer-grid { grid-template-columns: 1fr; gap: 28px; } }
+  .footer-brand p { font-size: 0.85rem; color: var(--muted); margin-top: 14px; line-height: 1.7; max-width: 240px; }
+  .footer-social { display: flex; gap: 10px; margin-top: 20px; }
+  .social-btn {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    transition: var(--transition);
+    cursor: pointer;
+  }
+  .social-btn:hover { background: var(--glass-b); color: var(--white); border-color: rgba(255,255,255,0.2); }
+  .footer-col-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--white);
+    margin-bottom: 18px;
+  }
+  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .footer-links a { font-size: 0.85rem; color: var(--muted); transition: var(--transition); }
+  .footer-links a:hover { color: var(--cyan); }
+  .footer-bottom {
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .footer-copy { font-size: 0.8rem; color: var(--muted); }
+  .footer-copy a { color: var(--cyan); }
+  .footer-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .footer-badge {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 50px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  /* ── Scroll-reveal ────────────────────────────────────── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Counter ──────────────────────────────────────────── */
+  .counter-section {
+    background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(6,182,212,0.06));
+    border-top: 1px solid rgba(37,99,235,0.2);
+    border-bottom: 1px solid rgba(37,99,235,0.2);
+    padding: 60px 20px;
+  }
+  .counter-grid {
+    max-width: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    text-align: center;
+  }
+  @media (max-width: 600px) { .counter-grid { grid-template-columns: repeat(2, 1fr); } }
+  .counter-item { padding: 20px; }
+  .counter-num {
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1;
+  }
+  .counter-suffix { color: var(--cyan); }
+  .counter-lbl    { font-size: 0.8rem; color: var(--muted); margin-top: 8px; letter-spacing: 0.05em; }
+
+  /* ── Responsive tweaks ────────────────────────────────── */
+  @media (max-width: 480px) {
+    .section-title { font-size: 1.6rem; }
+    .submission-form { padding: 22px 16px; }
+    .form-grid { gap: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── NAV ──────────────────────────────────────────────────── -->
+<nav id="navbar" role="navigation" aria-label="Main navigation">
+  <div class="nav-inner">
+    <a href="#home" class="nav-logo" aria-label="UniPortal Home">
+      <div class="logo-icon" aria-hidden="true">UP</div>
+      <div class="logo-text">
+        <span class="logo-name">UniPortal</span>
+        <span class="logo-tagline">Academic System</span>
+      </div>
+    </a>
+    <ul class="nav-links" role="list">
+      <li><a href="#home" class="active">Home</a></li>
+      <li><a href="#submit">Submit</a></li>
+      <li><a href="#guidelines">Guidelines</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <a href="#submit" class="btn-primary nav-cta" aria-label="Submit Assignment">
+      Submit Assignment
+    </a>
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileNav">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-nav" id="mobileNav" role="navigation" aria-label="Mobile navigation">
+  <ul role="list">
+    <li><a href="#home"       onclick="closeMobileNav()">Home</a></li>
+    <li><a href="#submit"     onclick="closeMobileNav()">Submit Assignment</a></li>
+    <li><a href="#guidelines" onclick="closeMobileNav()">Guidelines</a></li>
+    <li><a href="#faq"        onclick="closeMobileNav()">FAQ</a></li>
+    <li><a href="#contact"    onclick="closeMobileNav()">Contact</a></li>
+  </ul>
+</div>
+
+<!-- ── HERO ─────────────────────────────────────────────────── -->
+<section id="home" aria-label="Hero">
+  <div class="hero-bg">
+    <canvas id="starCanvas" aria-hidden="true"></canvas>
+    <div class="shape shape-1" aria-hidden="true"></div>
+    <div class="shape shape-2" aria-hidden="true"></div>
+    <div class="shape shape-3" aria-hidden="true"></div>
+  </div>
+  <div class="hero-content container">
+    <div class="hero-left">
+      <div class="hero-eyebrow" role="note">Academic Year 2024–2025</div>
+      <h1 class="hero-heading">
+        Submit Assignments<br>with <em>Confidence</em>
+      </h1>
+      <p class="hero-sub">
+        UniPortal's secure digital submission system ensures your work reaches the right lecturer, on time, every time — no paperwork, no queues, no stress.
+      </p>
+      <div class="hero-cta-row">
+        <a href="#submit" class="btn-primary">
+          <span>📤</span> Submit Now
+        </a>
+        <a href="#guidelines" class="btn-ghost">
+          <span>📋</span> View Guidelines
+        </a>
+      </div>
+      <div class="hero-stats" role="group" aria-label="Key statistics">
+        <div class="stat">
+          <span class="stat-num counter" data-target="4800" data-suffix="+">0</span>
+          <span class="stat-label">Submissions</span>
+        </div>
+        <div class="stat-divider" aria-hidden="true"></div>
+        <div class="stat">
+          <span class="stat-num counter" data-target="12" data-suffix="">0</span>
+          <span class="stat-label">Departments</span>
+        </div>
+        <div class="stat-divider" aria-hidden="true"></div>
+        <div class="stat">
+          <span class="stat-num counter" data-target="99" data-suffix="%">0</span>
+          <span class="stat-label">Uptime</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="floating-badge badge-1">✅ Submitted Successfully</div>
+      <div class="glass-card hero-portal-card">
+        <div class="portal-header">
+          <div class="portal-dot dot-red"></div>
+          <div class="portal-dot dot-yellow"></div>
+          <div class="portal-dot dot-green"></div>
+          <span class="portal-title">assignment_submission.pdf</span>
+        </div>
+        <div class="portal-field">
+          <div class="portal-field-label">Student</div>
+          <div class="portal-field-val">Adaeze Okonkwo <span class="check">✓</span></div>
+        </div>
+        <div class="portal-field">
+          <div class="portal-field-label">Course</div>
+          <div class="portal-field-val">CSC 401 — Operating Systems <span class="check">✓</span></div>
+        </div>
+        <div class="portal-field">
+          <div class="portal-field-label">Department</div>
+          <div class="portal-field-val">Computer Science <span class="check">✓</span></div>
+        </div>
+        <div class="upload-preview-box">
+          <div class="upload-icon">📄</div>
+          <div class="upload-txt"><span>research_paper.pdf</span> · 2.4 MB</div>
+        </div>
+        <button class="portal-submit">Submit Assignment →</button>
+      </div>
+      <div class="floating-badge badge-2">🔒 Encrypted & Secure</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── COUNTERS ──────────────────────────────────────────────── -->
+<div class="counter-section" aria-label="Statistics">
+  <div class="counter-grid">
+    <div class="counter-item reveal">
+      <div class="counter-num"><span class="counter" data-target="4800" data-suffix="+">0</span></div>
+      <div class="counter-lbl">Total Submissions</div>
+    </div>
+    <div class="counter-item reveal">
+      <div class="counter-num"><span class="counter" data-target="12" data-suffix="">0</span></div>
+      <div class="counter-lbl">Departments</div>
+    </div>
+    <div class="counter-item reveal">
+      <div class="counter-num"><span class="counter" data-target="348" data-suffix="">0</span></div>
+      <div class="counter-lbl">Lecturers</div>
+    </div>
+    <div class="counter-item reveal">
+      <div class="counter-num"><span class="counter" data-target="99" data-suffix="%">0</span></div>
+      <div class="counter-lbl">System Uptime</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FORM ──────────────────────────────────────────────────── -->
+<section id="submit" aria-label="Assignment Submission Form">
+  <div class="form-container">
+    <div class="form-header reveal">
+      <span class="section-label">Assignment Submission</span>
+      <h2 class="section-title">Submit Your Work</h2>
+      <p class="section-sub">Complete all required fields accurately. Ensure your assignment is in PDF format before uploading.</p>
+    </div>
+    <div class="glass-card submission-form reveal">
+      <form id="submissionForm" novalidate aria-label="Assignment submission form">
+        <div class="form-grid">
+          <!-- Personal Info -->
+          <div class="form-section-title">Personal Information</div>
+
+          <div class="form-group">
+            <label class="form-label" for="fullName">Full Name <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="text" id="fullName" name="fullName"
+              placeholder="e.g. Chukwuemeka Obi" autocomplete="name" required aria-required="true" />
+            <span class="error-msg" id="err-fullName" role="alert">⚠ Please enter your full name.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="admissionNum">Admission Number <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="text" id="admissionNum" name="admissionNum"
+              placeholder="e.g. UNI/2021/0042" required aria-required="true" />
+            <span class="error-msg" id="err-admissionNum" role="alert">⚠ Please enter your admission number.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="department">Department <span aria-hidden="true">*</span></label>
+            <select class="form-control" id="department" name="department" required aria-required="true">
+              <option value="">— Select Department —</option>
+              <option>Computer Science</option>
+              <option>Electrical Engineering</option>
+              <option>Mechanical Engineering</option>
+              <option>Civil Engineering</option>
+              <option>Business Administration</option>
+              <option>Economics</option>
+              <option>Medicine & Surgery</option>
+              <option>Pharmacy</option>
+              <option>Law</option>
+              <option>Mass Communication</option>
+              <option>Architecture</option>
+              <option>Agricultural Science</option>
+            </select>
+            <span class="error-msg" id="err-department" role="alert">⚠ Please select your department.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="level">Level <span aria-hidden="true">*</span></label>
+            <select class="form-control" id="level" name="level" required aria-required="true">
+              <option value="">— Select Level —</option>
+              <option>100 Level</option>
+              <option>200 Level</option>
+              <option>300 Level</option>
+              <option>400 Level</option>
+              <option>500 Level</option>
+              <option>Postgraduate</option>
+            </select>
+            <span class="error-msg" id="err-level" role="alert">⚠ Please select your level.</span>
+          </div>
+
+          <div class="form-divider"></div>
+          <div class="form-section-title">Course & Assignment Details</div>
+
+          <div class="form-group">
+            <label class="form-label" for="courseCode">Course Code <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="text" id="courseCode" name="courseCode"
+              placeholder="e.g. CSC 401" required aria-required="true" />
+            <span class="error-msg" id="err-courseCode" role="alert">⚠ Please enter the course code.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="courseTitle">Course Title <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="text" id="courseTitle" name="courseTitle"
+              placeholder="e.g. Operating Systems" required aria-required="true" />
+            <span class="error-msg" id="err-courseTitle" role="alert">⚠ Please enter the course title.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="lecturerName">Lecturer's Name <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="text" id="lecturerName" name="lecturerName"
+              placeholder="e.g. Dr. Amina Yusuf" required aria-required="true" />
+            <span class="error-msg" id="err-lecturerName" role="alert">⚠ Please enter the lecturer's name.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="dueDate">Due Date <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="date" id="dueDate" name="dueDate"
+              required aria-required="true" />
+            <span class="error-msg" id="err-dueDate" role="alert">⚠ Please select the due date.</span>
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="assignmentTitle">Assignment Title <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="text" id="assignmentTitle" name="assignmentTitle"
+              placeholder="e.g. Impact of Cloud Computing on Modern Infrastructure" required aria-required="true" />
+            <span class="error-msg" id="err-assignmentTitle" role="alert">⚠ Please enter the assignment title.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="assignmentType">Assignment Type <span aria-hidden="true">*</span></label>
+            <select class="form-control" id="assignmentType" name="assignmentType" required aria-required="true">
+              <option value="">— Select Type —</option>
+              <option>Individual Assignment</option>
+              <option>Group Assignment</option>
+              <option>Research Paper</option>
+              <option>Lab Report</option>
+              <option>Case Study</option>
+              <option>Essay</option>
+              <option>Project Report</option>
+              <option>Literature Review</option>
+            </select>
+            <span class="error-msg" id="err-assignmentType" role="alert">⚠ Please select assignment type.</span>
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="description">Assignment Description <span aria-hidden="true">*</span></label>
+            <textarea class="form-control" id="description" name="description"
+              placeholder="Briefly describe the scope, objectives, and methodology of your assignment…"
+              required aria-required="true" minlength="30"></textarea>
+            <span class="error-msg" id="err-description" role="alert">⚠ Please provide a description (min. 30 characters).</span>
+          </div>
+
+          <div class="form-divider"></div>
+          <div class="form-section-title">File Upload</div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="pdfUpload">Assignment PDF <span aria-hidden="true">*</span></label>
+            <div class="file-upload-area" id="uploadArea" role="button" aria-label="Upload PDF file">
+              <input type="file" id="pdfUpload" name="pdfUpload" accept=".pdf" aria-label="Upload PDF" required />
+              <div class="upload-area-icon" aria-hidden="true">📁</div>
+              <p class="upload-area-text">
+                Drag & drop your PDF here or <strong>browse files</strong>
+              </p>
+              <p class="upload-area-hint">PDF only · Max 10 MB · Single file</p>
+            </div>
+            <div class="file-preview" id="filePreview" role="status" aria-live="polite">
+              <div class="file-preview-icon" aria-hidden="true">📄</div>
+              <div class="file-preview-info">
+                <div class="file-preview-name" id="previewName">—</div>
+                <div class="file-preview-size" id="previewSize">—</div>
+              </div>
+              <button type="button" class="file-remove" id="fileRemove" aria-label="Remove file">✕</button>
+            </div>
+            <span class="error-msg" id="err-pdfUpload" role="alert">⚠ Please upload your assignment as a PDF file.</span>
+          </div>
+
+        </div><!-- /form-grid -->
+
+        <div class="submit-row">
+          <p class="submit-note">
+            By submitting you agree to the <a href="#guidelines">Submission Guidelines</a>. Ensure your PDF is correctly named before upload.
+          </p>
+          <button type="submit" class="btn-primary btn-submit" id="submitBtn">
+            <div class="spinner" aria-hidden="true"></div>
+            <span class="btn-text">📤 Submit Assignment</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ── GUIDELINES ────────────────────────────────────────────── -->
+<section id="guidelines" aria-label="Submission Guidelines">
+  <div class="container">
+    <div class="reveal" style="text-align:center;margin-bottom:48px;">
+      <span class="section-label">Before You Submit</span>
+      <h2 class="section-title">Submission Guidelines</h2>
+      <p class="section-sub" style="margin:0 auto;">Follow these requirements to ensure your submission is accepted and processed correctly.</p>
+    </div>
+    <div class="guidelines-grid">
+      <div class="glass-card guideline-card reveal">
+        <div class="guideline-icon" aria-hidden="true">📋</div>
+        <h3 class="guideline-title">Assignment Rules</h3>
+        <ul class="guideline-list">
+          <li>Submissions are only accepted within the designated deadline window.</li>
+          <li>Late submissions attract a 10% deduction per day unless a prior extension was granted.</li>
+          <li>Plagiarism of any form will result in automatic disqualification.</li>
+          <li>Each student may submit only one final version per assignment.</li>
+          <li>Ensure your name and admission number appear on the cover page.</li>
+        </ul>
+      </div>
+      <div class="glass-card guideline-card reveal">
+        <div class="guideline-icon" aria-hidden="true">📄</div>
+        <h3 class="guideline-title">PDF Requirements</h3>
+        <ul class="guideline-list">
+          <li>All files must be in <strong>PDF format only</strong> — no Word, images, or zip files.</li>
+          <li>Maximum file size is <strong>10 MB</strong>.</li>
+          <li>Name your file: <em>CourseCode_Name_Level.pdf</em> (e.g. CSC401_ObiEmeka_400.pdf).</li>
+          <li>Text must be selectable — scanned images alone are not accepted.</li>
+          <li>Include a cover page with course code, title, and submission date.</li>
+        </ul>
+      </div>
+      <div class="glass-card guideline-card reveal">
+        <div class="guideline-icon" aria-hidden="true">🔐</div>
+        <h3 class="guideline-title">Submission Process</h3>
+        <ul class="guideline-list">
+          <li>Fill all form fields completely and accurately.</li>
+          <li>Double-check your admission number before submitting.</li>
+          <li>A confirmation will appear on screen upon successful submission.</li>
+          <li>Screenshots of the confirmation serve as proof of submission.</li>
+          <li>Contact the department office if you do not receive confirmation.</li>
+        </ul>
+      </div>
+      <div class="glass-card guideline-card reveal">
+        <div class="guideline-icon" aria-hidden="true">⚠️</div>
+        <h3 class="guideline-title">Academic Integrity</h3>
+        <ul class="guideline-list">
+          <li>All submitted work must be your own original research and writing.</li>
+          <li>Properly cite all external sources using the required citation style.</li>
+          <li>Include a reference list at the end of your assignment.</li>
+          <li>Group work must clearly list all contributing members.</li>
+          <li>Submissions are screened using automated plagiarism detection tools.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ──────────────────────────────────────────────── -->
+<section id="features" aria-label="Platform Features">
+  <div class="container">
+    <div class="features-header reveal">
+      <span class="section-label">Why Use UniPortal</span>
+      <h2 class="section-title">Built for Students,<br>Trusted by Faculty</h2>
+      <p class="section-sub">Every feature is designed to make academic submission seamless, secure, and stress-free.</p>
+    </div>
+    <div class="features-grid">
+      <div class="glass-card feature-card fc-1 reveal">
+        <div class="feature-glow"></div>
+        <span class="feature-emoji" aria-hidden="true">🔒</span>
+        <h3 class="feature-title">Secure Submission</h3>
+        <p class="feature-desc">End-to-end encrypted file transfers ensure your work reaches only your lecturer — protected at every step.</p>
+        <span class="feature-badge badge-blue">256-bit Encryption</span>
+      </div>
+      <div class="glass-card feature-card fc-2 reveal">
+        <div class="feature-glow"></div>
+        <span class="feature-emoji" aria-hidden="true">⚡</span>
+        <h3 class="feature-title">Fast Upload</h3>
+        <p class="feature-desc">Optimized infrastructure ensures PDF uploads complete in seconds, even on slower campus networks.</p>
+        <span class="feature-badge badge-cyan">Instant Processing</span>
+      </div>
+      <div class="glass-card feature-card fc-3 reveal">
+        <div class="feature-glow"></div>
+        <span class="feature-emoji" aria-hidden="true">📊</span>
+        <h3 class="feature-title">Easy Tracking</h3>
+        <p class="feature-desc">Get immediate on-screen confirmation every time you submit — no uncertainty about whether it arrived.</p>
+        <span class="feature-badge badge-gold">Live Confirmation</span>
+      </div>
+      <div class="glass-card feature-card fc-4 reveal">
+        <div class="feature-glow"></div>
+        <span class="feature-emoji" aria-hidden="true">🗂️</span>
+        <h3 class="feature-title">Organized Records</h3>
+        <p class="feature-desc">All submissions are automatically categorized by department, level, and course for easy faculty retrieval.</p>
+        <span class="feature-badge badge-purple">Auto-Organized</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ───────────────────────────────────────────────────── -->
+<section id="faq" aria-label="Frequently Asked Questions">
+  <div class="faq-inner">
+    <div class="faq-header reveal">
+      <span class="section-label">Got Questions?</span>
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <p class="section-sub">Find answers to the most common questions about using UniPortal.</p>
+    </div>
+    <div class="faq-list" role="list">
+
+      <div class="faq-item reveal" role="listitem">
+        <div class="faq-question" tabindex="0" role="button" aria-expanded="false" aria-controls="faq-a1">
+          What file formats are accepted for assignment submission?
+          <div class="faq-arrow" aria-hidden="true">+</div>
+        </div>
+        <div class="faq-answer" id="faq-a1">
+          <div class="faq-answer-inner">
+            Only <strong>PDF files (.pdf)</strong> are accepted on UniPortal. This ensures consistent formatting across all devices and platforms. Before uploading, convert your document using Microsoft Word, Google Docs, or any PDF converter. The maximum file size is 10 MB.
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-item reveal" role="listitem">
+        <div class="faq-question" tabindex="0" role="button" aria-expanded="false" aria-controls="faq-a2">
+          How do I know my submission was received?
+          <div class="faq-arrow" aria-hidden="true">+</div>
+        </div>
+        <div class="faq-answer" id="faq-a2">
+          <div class="faq-answer-inner">
+            A green confirmation message will appear on screen immediately after a successful submission. We recommend taking a screenshot as proof. If you do not see a confirmation message, do not re-submit — contact your department's academic office first to confirm receipt.
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-item reveal" role="listitem">
+        <div class="faq-question" tabindex="0" role="button" aria-expanded="false" aria-controls="faq-a3">
+          Can I resubmit or edit my assignment after submission?
+          <div class="faq-arrow" aria-hidden="true">+</div>
+        </div>
+        <div class="faq-answer" id="faq-a3">
+          <div class="faq-answer-inner">
+            Resubmission is not permitted through the portal once a submission is confirmed. If you submitted the wrong file, contact your lecturer directly with your admission number and the correct file. Resubmissions are at the discretion of the individual lecturer, subject to university policy.
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-item reveal" role="listitem">
+        <div class="faq-question" tabindex="0" role="button" aria-expanded="false" aria-controls="faq-a4">
+          What happens if I submit after the deadline?
+          <div class="faq-arrow" aria-hidden="true">+</div>
+        </div>
+        <div class="faq-answer" id="faq-a4">
+          <div class="faq-answer-inner">
+            Late submissions are timestamped automatically. University policy applies a <strong>10% mark deduction per day</strong> for late work unless a formal extension was pre-approved by your lecturer and the Academic Registry. Extensions must be requested before the original deadline.
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-item reveal" role="listitem">
+        <div class="faq-question" tabindex="0" role="button" aria-expanded="false" aria-controls="faq-a5">
+          How should I name my PDF file?
+          <div class="faq-arrow" aria-hidden="true">+</div>
+        </div>
+        <div class="faq-answer" id="faq-a5">
+          <div class="faq-answer-inner">
+            Use the following naming convention: <strong>CourseCode_LastName_Level.pdf</strong> — for example, <em>CSC401_Okonkwo_400.pdf</em>. Avoid spaces, special characters, or generic names like "assignment.pdf". Incorrect naming may delay processing or result in your submission being misrouted.
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-item reveal" role="listitem">
+        <div class="faq-question" tabindex="0" role="button" aria-expanded="false" aria-controls="faq-a6">
+          Who do I contact if the portal is not working?
+          <div class="faq-arrow" aria-hidden="true">+</div>
+        </div>
+        <div class="faq-answer" id="faq-a6">
+          <div class="faq-answer-inner">
+            For technical issues, email <strong>itsupport@uniportal.edu.ng</strong> with a description of the error and a screenshot if possible. The IT Support team is available Monday–Friday, 8:00 AM–5:00 PM. For urgent submission issues outside these hours, contact your departmental office directly.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── CONTACT ───────────────────────────────────────────────── -->
+<section id="contact" aria-label="Contact">
+  <div class="container">
+    <div class="reveal">
+      <span class="section-label">Get in Touch</span>
+      <h2 class="section-title">Contact & Support</h2>
+      <p class="section-sub">Our academic support team is ready to assist with submission queries and technical issues.</p>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <div class="glass-card contact-item reveal">
+          <div class="contact-icon" aria-hidden="true">📍</div>
+          <div>
+            <div class="contact-item-title">Academic Registry</div>
+            <div class="contact-item-val">Admin Block, Room 112<br>University of Excellence, Nigeria</div>
+          </div>
+        </div>
+        <div class="glass-card contact-item reveal">
+          <div class="contact-icon" aria-hidden="true">📧</div>
+          <div>
+            <div class="contact-item-title">Email Support</div>
+            <div class="contact-item-val">submissions@uniportal.edu.ng</div>
+            <div class="contact-item-val">itsupport@uniportal.edu.ng</div>
+          </div>
+        </div>
+        <div class="glass-card contact-item reveal">
+          <div class="contact-icon" aria-hidden="true">📞</div>
+          <div>
+            <div class="contact-item-title">Phone</div>
+            <div class="contact-item-val">+234 800 UNI-HELP</div>
+            <div class="contact-hours">Mon–Fri · 8:00 AM – 5:00 PM WAT</div>
+          </div>
+        </div>
+        <div class="glass-card contact-item reveal">
+          <div class="contact-icon" aria-hidden="true">⏰</div>
+          <div>
+            <div class="contact-item-title">Support Hours</div>
+            <div class="contact-item-val">Weekdays: 8 AM – 5 PM</div>
+            <div class="contact-hours">Portal available 24/7 · Maintenance: Sun 2–4 AM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card contact-form-card reveal">
+        <form class="contact-form" id="contactForm" novalidate aria-label="Contact form">
+          <h3 style="font-family:Georgia,serif;font-size:1.2rem;color:var(--white);margin-bottom:4px;">Send a Message</h3>
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">We'll respond within one business day.</p>
+          <div class="form-group">
+            <label class="form-label" for="cName">Your Name</label>
+            <input class="form-control" type="text" id="cName" placeholder="Full Name" autocomplete="name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cEmail">Email Address</label>
+            <input class="form-control" type="email" id="cEmail" placeholder="you@university.edu.ng" autocomplete="email" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cSubject">Subject</label>
+            <select class="form-control" id="cSubject">
+              <option value="">— Select Subject —</option>
+              <option>Submission Issue</option>
+              <option>Technical Problem</option>
+              <option>Extension Request</option>
+              <option>Account Help</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cMessage">Message</label>
+            <textarea class="form-control" id="cMessage" placeholder="Describe your issue or question in detail…" style="min-height:100px;"></textarea>
+          </div>
+          <button type="button" class="btn-primary contact-submit" onclick="sendContact()">
+            📨 Send Message
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ────────────────────────────────────────────────── -->
+<footer role="contentinfo">
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="nav-logo" style="margin-bottom:0;">
+          <div class="logo-icon" aria-hidden="true">UP</div>
+          <div class="logo-text">
+            <span class="logo-name">UniPortal</span>
+            <span class="logo-tagline">Academic System</span>
+          </div>
+        </div>
+        <p>Nigeria's most trusted digital assignment submission platform, built for academic excellence and student convenience.</p>
+        <div class="footer-social" aria-label="Social media links">
+          <a class="social-btn" href="#" aria-label="Twitter">𝕏</a>
+          <a class="social-btn" href="#" aria-label="LinkedIn">in</a>
+          <a class="social-btn" href="#" aria-label="Instagram">📷</a>
+          <a class="social-btn" href="#" aria-label="Facebook">f</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">Platform</div>
+        <ul class="footer-links">
+          <li><a href="#submit">Submit Assignment</a></li>
+          <li><a href="#guidelines">Guidelines</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">University</div>
+        <ul class="footer-links">
+          <li><a href="#contact">Academic Registry</a></li>
+          <li><a href="#contact">IT Support</a></li>
+          <li><a href="#guidelines">Academic Policy</a></li>
+          <li><a href="#contact">Department Offices</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">Legal</div>
+        <ul class="footer-links">
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Use</a></li>
+          <li><a href="#">Data Protection</a></li>
+          <li><a href="#">Accessibility</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copy">© 2025 UniPortal · University of Excellence, Nigeria. Designed for <a href="#">academic integrity</a>.</p>
+      <div class="footer-badges" aria-label="Compliance badges">
+        <span class="footer-badge">SSL Secure</span>
+        <span class="footer-badge">GDPR Compliant</span>
+        <span class="footer-badge">WCAG 2.1 AA</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ── SUCCESS TOAST ─────────────────────────────────────────── -->
+<div id="successToast" role="status" aria-live="polite" aria-atomic="true">
+  <div class="toast-icon" aria-hidden="true">🎉</div>
+  <div>
+    <div class="toast-title">Assignment Submitted!</div>
+    <div class="toast-msg">Your submission was received. Screenshot this page as proof.</div>
+  </div>
+</div>
+
+<!-- ── SCRIPTS ───────────────────────────────────────────────── -->
+<script>
+/* ── Star Canvas ──────────────────────────────────────────────── */
+(function () {
+  const canvas = document.getElementById('starCanvas');
+  const ctx    = canvas.getContext('2d');
+  let stars    = [];
+  let W, H;
+
+  function resize() {
+    W = canvas.width  = canvas.parentElement.offsetWidth;
+    H = canvas.height = canvas.parentElement.offsetHeight;
+  }
+
+  function initStars() {
+    stars = [];
+    const count = Math.floor((W * H) / 6000);
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.5 + 0.3,
+        a: Math.random(),
+        da: (Math.random() - 0.5) * 0.005,
+        vx: (Math.random() - 0.5) * 0.1,
+        vy: (Math.random() - 0.5) * 0.1,
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    stars.forEach(s => {
+      s.x  += s.vx; s.y += s.vy;
+      s.a  += s.da;
+      if (s.a < 0.1) s.da = Math.abs(s.da);
+      if (s.a > 1)   s.da = -Math.abs(s.da);
+      if (s.x < 0)   s.x = W;
+      if (s.x > W)   s.x = 0;
+      if (s.y < 0)   s.y = H;
+      if (s.y > H)   s.y = 0;
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(148,163,184,${s.a * 0.7})`;
+      ctx.fill();
+    });
+
+    // Draw connecting lines between close stars
+    for (let i = 0; i < stars.length; i++) {
+      for (let j = i + 1; j < stars.length; j++) {
+        const dx = stars[i].x - stars[j].x;
+        const dy = stars[i].y - stars[j].y;
+        const d  = Math.sqrt(dx * dx + dy * dy);
+        if (d < 120) {
+          ctx.beginPath();
+          ctx.moveTo(stars[i].x, stars[i].y);
+          ctx.lineTo(stars[j].x, stars[j].y);
+          ctx.strokeStyle = `rgba(37,99,235,${(1 - d / 120) * 0.12})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  initStars();
+  draw();
+  window.addEventListener('resize', () => { resize(); initStars(); });
+})();
+
+/* ── Navbar scroll ─────────────────────────────────────────────── */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 30);
+}, { passive: true });
+
+/* ── Active nav link ───────────────────────────────────────────── */
+const navLinks = document.querySelectorAll('.nav-links a');
+const sections = document.querySelectorAll('section[id]');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 100) cur = s.id;
+  });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+  });
+}, { passive: true });
+
+/* ── Hamburger ─────────────────────────────────────────────────── */
+const hamburger = document.getElementById('hamburger');
+const mobileNav = document.getElementById('mobileNav');
+hamburger.addEventListener('click', () => {
+  const open = mobileNav.classList.toggle('open');
+  hamburger.classList.toggle('open', open);
+  hamburger.setAttribute('aria-expanded', open);
+});
+function closeMobileNav() {
+  mobileNav.classList.remove('open');
+  hamburger.classList.remove('open');
+  hamburger.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => {
+  if (!navbar.contains(e.target) && !mobileNav.contains(e.target)) closeMobileNav();
+});
+
+/* ── FAQ Accordion ─────────────────────────────────────────────── */
+document.querySelectorAll('.faq-question').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const item = btn.closest('.faq-item');
+    const open = item.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+  });
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
+  });
+});
+
+/* ── Scroll Reveal ──────────────────────────────────────────────── */
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target); } });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+/* ── Animated Counters ─────────────────────────────────────────── */
+let countersRun = false;
+const counters  = document.querySelectorAll('.counter');
+
+function runCounters() {
+  if (countersRun) return;
+  countersRun = true;
+  counters.forEach(el => {
+    const target = +el.dataset.target;
+    const suffix = el.dataset.suffix || '';
+    const dur    = 2000;
+    const step   = 16;
+    const inc    = target / (dur / step);
+    let cur      = 0;
+    const t = setInterval(() => {
+      cur += inc;
+      if (cur >= target) { cur = target; clearInterval(t); }
+      el.textContent = Math.floor(cur) + suffix;
+    }, step);
+  });
+}
+
+const countObs = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting) runCounters();
+}, { threshold: 0.3 });
+const counterSection = document.querySelector('.counter-section');
+if (counterSection) countObs.observe(counterSection);
+
+/* ── File Upload ────────────────────────────────────────────────── */
+const uploadArea  = document.getElementById('uploadArea');
+const pdfInput    = document.getElementById('pdfUpload');
+const filePreview = document.getElementById('filePreview');
+const previewName = document.getElementById('previewName');
+const previewSize = document.getElementById('previewSize');
+const fileRemove  = document.getElementById('fileRemove');
+
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  return (b / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function showFile(file) {
+  previewName.textContent = file.name;
+  previewSize.textContent = formatBytes(file.size);
+  filePreview.classList.add('show');
+  uploadArea.style.display = 'none';
+}
+
+function clearFile() {
+  pdfInput.value = '';
+  filePreview.classList.remove('show');
+  uploadArea.style.display = '';
+}
+
+pdfInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.type !== 'application/pdf') {
+    showErr('pdfUpload', '⚠ Only PDF files are accepted.');
+    clearFile(); return;
+  }
+  if (f.size > 10 * 1024 * 1024) {
+    showErr('pdfUpload', '⚠ File exceeds the 10 MB limit.');
+    clearFile(); return;
+  }
+  hideErr('pdfUpload');
+  showFile(f);
+});
+
+fileRemove.addEventListener('click', () => { clearFile(); });
+
+['dragover','dragenter'].forEach(ev => {
+  uploadArea.addEventListener(ev, e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+});
+['dragleave','drop'].forEach(ev => {
+  uploadArea.addEventListener(ev, () => uploadArea.classList.remove('dragover'));
+});
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  const dt = new DataTransfer();
+  dt.items.add(f);
+  pdfInput.files = dt.files;
+  pdfInput.dispatchEvent(new Event('change'));
+});
+
+/* ── Form Validation ────────────────────────────────────────────── */
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  const em = document.getElementById('err-' + id);
+  if (el) el.classList.add('error');
+  if (em) { if (msg) em.textContent = msg; em.classList.add('show'); }
+}
+function hideErr(id) {
+  const el = document.getElementById(id);
+  const em = document.getElementById('err-' + id);
+  if (el) el.classList.remove('error');
+  if (em) em.classList.remove('show');
+}
+
+const requiredFields = [
+  'fullName','admissionNum','department','level',
+  'courseCode','courseTitle','lecturerName','dueDate',
+  'assignmentTitle','assignmentType','description'
+];
+
+requiredFields.forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => { if (el.value.trim()) hideErr(id); });
+  el.addEventListener('change', () => { if (el.value.trim()) hideErr(id); });
+});
+
+function validateForm() {
+  let valid = true;
+
+  requiredFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const v = el.value.trim();
+    if (!v) { showErr(id); valid = false; }
+    else { hideErr(id); }
+  });
+
+  // Description min length
+  const desc = document.getElementById('description');
+  if (desc && desc.value.trim().length < 30 && desc.value.trim().length > 0) {
+    showErr('description', '⚠ Description must be at least 30 characters.');
+    valid = false;
+  }
+
+  // PDF check
+  if (!pdfInput.files || pdfInput.files.length === 0) {
+    showErr('pdfUpload', '⚠ Please upload your assignment as a PDF file.');
+    valid = false;
+  } else {
+    hideErr('pdfUpload');
+  }
+
+  return valid;
+}
+
+/* ── Form Submit ─────────────────────────────────────────────────── */
+const form      = document.getElementById('submissionForm');
+const submitBtn = document.getElementById('submitBtn');
+const toast     = document.getElementById('successToast');
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!validateForm()) {
+    // Scroll to first error
+    const firstErr = form.querySelector('.form-control.error, .file-upload-area');
+    if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  submitBtn.classList.add('loading');
+  submitBtn.disabled = true;
+
+  // Simulate async submission
+  setTimeout(() => {
+    submitBtn.classList.remove('loading');
+    submitBtn.disabled = false;
+    showToast();
+    form.reset();
+    clearFile();
+    requiredFields.forEach(id => hideErr(id));
+  }, 2000);
+});
+
+function showToast() {
+  toast.classList.add('show');
+  toast.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setTimeout(() => toast.classList.remove('show'), 6000);
+}
+
+/* ── Contact send ────────────────────────────────────────────────── */
+function sendContact() {
+  const name  = document.getElementById('cName').value.trim();
+  const email = document.getElementById('cEmail').value.trim();
+  const msg   = document.getElementById('cMessage').value.trim();
+  if (!name || !email || !msg) {
+    alert('Please fill in your name, email, and message before sending.');
+    return;
+  }
+  const t = document.getElementById('successToast');
+  t.querySelector('.toast-title').textContent = 'Message Sent!';
+  t.querySelector('.toast-msg').textContent   = 'We\'ll respond within one business day.';
+  t.classList.add('show');
+  document.getElementById('contactForm').reset();
+  setTimeout(() => {
+    t.classList.remove('show');
+    t.querySelector('.toast-title').textContent = 'Assignment Submitted!';
+    t.querySelector('.toast-msg').textContent   = 'Your submission was received. Screenshot this page as proof.';
+  }, 5000);
+}
+
+/* ── Smooth scroll for anchors ───────────────────────────────────── */
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) {
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
+</body>
+</html>
